@@ -49,4 +49,4 @@ The manuscript describes the resource and the case study. The archived release o
 
 ## Licence
 
-CC BY 4.0 for the database, derived tables, figures and this code archive. See [LICENSE](LICENSE).
+The code in this repository is released under the MIT licence, see [LICENSE](LICENSE). The database, derived tables and figures are released under CC BY 4.0.
