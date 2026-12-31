@@ -1,0 +1,23 @@
+# Cloudflare Tunnel ingress for the Exposure Target Atlas.
+#
+# The live tunnel is dashboard-managed and runs under systemd with a token
+# (/etc/cloudflared/token), so this file is only needed if the tunnel is ever
+# recreated as a locally-run one.
+#
+#   cloudflared tunnel login
+#   cloudflared tunnel create exposure-target-atlas
+#   cp cloudflared.example.yml cloudflared.yml   # fill in the tunnel id
+#   cloudflared tunnel --config deploy/cloudflared.yml run
+#
+# nginx listens on loopback only, so the tunnel is the sole public path.
+tunnel: REPLACE-WITH-TUNNEL-ID
+credentials-file: /etc/cloudflared/REPLACE-WITH-TUNNEL-ID.json
+
+ingress:
+  - hostname: exposuretargetatlas.qfxulab.site
+    service: http://127.0.0.1:34818
+    originRequest:
+      # CSV exports stream for a while on a cold cache.
+      connectTimeout: 30s
+      noTLSVerify: false
+  - service: http_status:404

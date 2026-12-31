@@ -1,0 +1,16 @@
+[
+ {"slug":"fig1-problem","title":"Why raw recurrence is misleading","caption":"Recurrence against substrate degree. After degree correction the top 20 raw enzymes exceed expectation by 100 to 500 fold only in the low-degree region.","section":"main","order":1,"file":"fig1_problem.png"},
+ {"slug":"fig2-core","title":"The core target set sits in the low-degree region","caption":"86 enzymes survive leave-one-study-out. Each single enzyme recurs across 30 to 55 studies.","section":"main","order":2,"file":"fig2_core.png"},
+ {"slug":"fig3-identity","title":"Target identity depends on real metabolite annotation","caption":"Core enzymes fall above the diagonal; the 13 identity_only enzymes never recur when annotation is shuffled.","section":"main","order":3,"file":"fig3_identity.png"},
+ {"slug":"fig4-dose","title":"Dose and time monotonicity","caption":"Nine real dose curves, four of them not significant; binned enrichment 2.16, 1.80 and 1.32 fold.","section":"main","order":4,"file":"fig4_dose.png"},
+ {"slug":"fig5-hypotheses","title":"Core enzymes across classified exposure axes","caption":"Distribution of core enzymes over the 13 curated ISA axes, with the short list table.","section":"main","order":5,"file":"fig5_hypotheses.png"},
+ {"slug":"a1-coverage","title":"Coverage of the imaging pipeline","caption":"Per-block accounting of scored and unscored peak tables.","section":"appendix","order":1,"file":"fig1_coverage.png"},
+ {"slug":"a2-hubness","title":"Hubness and degree correction","caption":"Observed versus expected recurrence under degree-weighted sampling.","section":"appendix","order":2,"file":"fig2_hubness.png"},
+ {"slug":"a3-axis-signatures","title":"Per-axis signatures","caption":"Worst-case corrected z across the alpha grid for each exposure axis.","section":"appendix","order":3,"file":"fig3_axis_signatures.png"},
+ {"slug":"a4-clusters","title":"Clustering of enzyme fingerprints","caption":"Cluster structure and axis enrichment of the 134 robust enzymes.","section":"appendix","order":4,"file":"fig4_clusters.png"},
+ {"slug":"a5-identity-control","title":"Shuffled annotation control","caption":"Real versus shuffled annotation recurrence for every robust enzyme.","section":"appendix","order":5,"file":"fig5_identity_control.png"},
+ {"slug":"a5c-dual-stats","title":"Dual-column statistics","caption":"Summary of the four paired statistics under real and shuffled annotation.","section":"appendix","order":6,"file":"fig5c_dual_stats.png"},
+ {"slug":"a6-robustness","title":"Robustness checks","caption":"Annotation-depth strata, orientation sensitivity and dose robustness.","section":"appendix","order":7,"file":"fig6_robustness.png"},
+ {"slug":"a7-classifier","title":"Exposure-axis classifier","caption":"Macro-F1 of the fingerprint classifier against its permutation baseline.","section":"appendix","order":8,"file":"fig7_classifier.png"},
+ {"slug":"a8-paired-control","title":"Paired cross-study control","caption":"Same-axis versus different-axis fingerprint similarity under real and shuffled annotation.","section":"appendix","order":9,"file":"fig8_paired_control.png"}
+]

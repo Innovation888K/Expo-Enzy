@@ -1,0 +1,12 @@
+# Install to /etc/systemd/system/cloudflared-watchdog.service.
+#
+# The watchdog is a oneshot script driven by cloudflared-watchdog.timer. It
+# needs root because it calls `systemctl restart cloudflared`.
+[Unit]
+Description=Restart cloudflared when it has no healthy edge connection
+After=cloudflared.service
+Wants=cloudflared.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/cloudflared-watchdog

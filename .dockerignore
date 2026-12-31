@@ -1,0 +1,13 @@
+# The build context is the repository root. Without this file Docker packages
+# the virtualenv, node_modules and the 293 MB data mirror on every build.
+.venv/
+frontend/node_modules/
+frontend/dist/
+data/
+staticfiles/
+backend/staticfiles/
+deploy/.env
+deploy/cloudflared.yml
+**/__pycache__/
+**/*.pyc
+.git/

@@ -1,0 +1,158 @@
+name: exposure-target-atlas
+
+# Ports are deliberately uncommon: the host already runs another site on
+# 5173/8000 and this machine is shared with other users.
+services:
+  db:
+    image: docker.m.daocloud.io/library/postgres:16-alpine
+    container_name: eta-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-atlas}
+      POSTGRES_USER: ${POSTGRES_USER:-atlas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - work_mem=64MB
+      - -c
+      - maintenance_work_mem=512MB
+      - -c
+      - max_connections=60
+    ports:
+      - "127.0.0.1:34182:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-atlas} -d ${POSTGRES_DB:-atlas}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+      args:
+        # Networks without direct PyPI access:
+        #   PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple docker compose build
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    image: etatlas-api:local
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings
+      DJANGO_DEBUG: "0"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY in deploy/.env}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-atlas}
+      POSTGRES_USER: ${POSTGRES_USER:-atlas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      ATLAS_DATA_DIR: /app/data
+      # cloudflared connects from loopback, so the visitor address must be read
+      # from CF-Connecting-IP or every client shares one throttle bucket.
+      ATLAS_TRUST_FORWARDED_FOR: ${ATLAS_TRUST_FORWARDED_FOR:-1}
+      ATLAS_THROTTLE_ANON: ${ATLAS_THROTTLE_ANON:-120/min}
+      ATLAS_THROTTLE_DOWNLOAD: ${ATLAS_THROTTLE_DOWNLOAD:-12/min}
+      LOAD_DATA_ON_BOOT: ${LOAD_DATA_ON_BOOT:-0}
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-4}
+      GUNICORN_TIMEOUT: ${GUNICORN_TIMEOUT:-60}
+      ATLAS_JOB_ROOT: /app/jobs
+      ATLAS_LOCAL_BUNDLE_DIR: /app/local_bundle
+      ATLAS_PIPELINE_CMD: /app/pipeline/run.sh
+      ATLAS_JOB_TIMEOUT: ${ATLAS_JOB_TIMEOUT:-21600}
+      ATLAS_JOB_MAX_UPLOAD_MB: ${ATLAS_JOB_MAX_UPLOAD_MB:-2048}
+      ATLAS_JOB_CPU_LIMIT: ${ATLAS_JOB_CPU_LIMIT:-4}
+      ATLAS_JOB_MEMORY_LIMIT_MB: ${ATLAS_JOB_MEMORY_LIMIT_MB:-30720}
+      ATLAS_THROTTLE_UPLOAD: ${ATLAS_THROTTLE_UPLOAD:-3/min}
+      ATLAS_THROTTLE_JOB_READ: ${ATLAS_THROTTLE_JOB_READ:-120/min}
+      MSPROC_BIN: /app/tools/msproc_full
+      METTD_DIR: /app/mettd
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # Loopback only. Cloudflare Tunnel reaches it through the host, so the
+      # port never needs to be exposed on a public interface.
+      - "127.0.0.1:34817:8000"
+    volumes:
+      - ../data/out:/app/data/out:ro
+      - ../data/jobs:/app/jobs
+      - ../local_bundle:/app/local_bundle:ro
+      - ../pipeline:/app/pipeline:ro
+      - ../tools:/app/tools:ro
+      - ${ATLAS_METTD_DIR:-../mettd}:/app/mettd:ro
+      - static:/app/staticfiles
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 40s
+      retries: 3
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    image: etatlas-api:local
+    command: ["python", "manage.py", "run_analysis_worker"]
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings
+      DJANGO_DEBUG: "0"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY in deploy/.env}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-atlas}
+      POSTGRES_USER: ${POSTGRES_USER:-atlas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      ATLAS_DATA_DIR: /app/data
+      ATLAS_JOB_ROOT: /app/jobs
+      ATLAS_PIPELINE_CMD: /app/pipeline/run.sh
+      ATLAS_JOB_TIMEOUT: ${ATLAS_JOB_TIMEOUT:-21600}
+      ATLAS_JOB_MAX_UPLOAD_MB: ${ATLAS_JOB_MAX_UPLOAD_MB:-2048}
+      ATLAS_JOB_CPU_LIMIT: ${ATLAS_JOB_CPU_LIMIT:-4}
+      ATLAS_JOB_MEMORY_LIMIT_MB: ${ATLAS_JOB_MEMORY_LIMIT_MB:-30720}
+      MSPROC_BIN: /app/tools/msproc_full
+      METTD_DIR: /app/mettd
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ../data/out:/app/data/out:ro
+      - ../data/jobs:/app/jobs
+      - ../pipeline:/app/pipeline:ro
+      - ../tools:/app/tools:ro
+      - ${ATLAS_METTD_DIR:-../mettd}:/app/mettd:ro
+    cpus: ${ATLAS_JOB_CPU_LIMIT:-4}
+    mem_limit: ${ATLAS_JOB_MEMORY_LIMIT_MB:-30720}m
+    pids_limit: 512
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    image: etatlas-web:local
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:34818:8080"
+    volumes:
+      - static:/srv/static:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  static:

@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+backend/staticfiles/
+backend/db.sqlite3
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Deployment secrets
+deploy/.env
+
+# Source data and generated exports. The 248 MB SQLite mirror, the node2 TSVs
+# and the CSVs built from them are published as release artefacts, not in the
+# repository; etl/build_dataset.py rebuilds every load file from the mirror.
+data/
