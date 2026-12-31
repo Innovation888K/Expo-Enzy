@@ -45,7 +45,7 @@ Groups need at least three samples each and the design needs at least two groups
 
 ## Citation
 
-The manuscript describes the resource and the case study. The archived release of this code is on Zenodo under DOI [ZENODO DOI]. MetTD itself is published separately at https://github.com/Innovation888K/MetTD.
+The manuscript describes the resource and the case study. The archived release of this code is on Zenodo under DOI 10.5281/zenodo.25830331. MetTD itself is published separately at https://github.com/Innovation888K/MetTD.
 
 ## Licence
 
